@@ -2,38 +2,40 @@ name: "Terraform CD - Deploy to GCP"
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main ] # Automatyczne wdrożenie nastąpi tylko po pushu do gałęzi main
 
 permissions:
-  id-token: write
+  id-token: write # Kluczowe dla działania Workload Identity Federation
   contents: read
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     
+    # Globalne wymuszenie Node.js 24 ucisza ostrzeżenia o deprecjacji Node 20
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4 # v4 jest stabilne, GitHub zajmie się resztą
+        uses: actions/checkout@v4
 
       - name: Authenticate to GCP (WIF)
         id: auth
         uses: google-github-actions/auth@v2
         with:
-          # NAPRAWA BŁĘDU AUDIENCE: Musimy podać pełny identyfikator URI
-          token_format: 'access_token'
-          workload_identity_provider: 'projects/222547582598/locations/global/workloadIdentityPools/gh-pool/providers/gh-provider'
-          service_account: 'terraform-sa@222547582598.iam.gserviceaccount.com'
-          # Dodajemy jawnie audience, aby uniknąć błędów walidacji w Google STS
-          audience: 'https://iam.googleapis.com/projects/222547582598/locations/global/workloadIdentityPools/gh-pool-l26/providers/gh-provider'
+          # Pełna ścieżka do Twojego providera (zwróć uwagę na końcówkę -l26)
+          workload_identity_provider: 'projects/222547582598/locations/global/workloadIdentityPools/gh-pool-l26/providers/gh-provider'
+          service_account: 'terraform-sa@laboratorium-terraform.iam.gserviceaccount.com'
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_wrapper: false # Wyłączamy wrapper, aby uniknąć problemów z wyjściem komend
+          terraform_version: "1.7.0"
 
       - name: Terraform Init
         run: terraform init
 
       - name: Terraform Apply
+        # Flaga -auto-approve jest niezbędna, ponieważ rurociąg nie może wejść w interakcję z człowiekiem
         run: terraform apply -auto-approve
