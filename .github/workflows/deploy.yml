@@ -2,35 +2,38 @@ name: "Terraform CD - Deploy to GCP"
 
 on:
   push:
-    branches: [ main ] # Automatyczny 'Apply' tylko po zatwierdzeniu zmian w 'main'
+    branches: [ main ]
 
 permissions:
-  id-token: write # Kluczowe dla WIF/OIDC
+  id-token: write
   contents: read
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true' # Standard 2026
-
+    
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4 # v4 jest stabilne, GitHub zajmie się resztą
 
       - name: Authenticate to GCP (WIF)
+        id: auth
         uses: google-github-actions/auth@v2
         with:
-          # Pełna ścieżka do providera z Kroku 2
+          # NAPRAWA BŁĘDU AUDIENCE: Musimy podać pełny identyfikator URI
+          token_format: 'access_token'
           workload_identity_provider: 'projects/NUMER_PROJEKTU/locations/global/workloadIdentityPools/gh-pool/providers/gh-provider'
           service_account: 'terraform-sa@PROJEKT_ID.iam.gserviceaccount.com'
+          # Dodajemy jawnie audience, aby uniknąć błędów walidacji w Google STS
+          audience: 'https://iam.googleapis.com/projects/NUMER_PROJEKTU/locations/global/workloadIdentityPools/gh-pool/providers/gh-provider'
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false # Wyłączamy wrapper, aby uniknąć problemów z wyjściem komend
 
       - name: Terraform Init
         run: terraform init
 
       - name: Terraform Apply
-        # Flaga -auto-approve jest niezbędna – robot nie może wpisać 'yes'
         run: terraform apply -auto-approve
