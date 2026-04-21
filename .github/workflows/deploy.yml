@@ -2,40 +2,41 @@ name: "Terraform CD - Deploy to GCP"
 
 on:
   push:
-    branches: [ main ] # Automatyczne wdrożenie nastąpi tylko po pushu do gałęzi main
+    branches: [ main ] # Automatyczny 'Apply' uruchomi się TYLKO po pushu do gałęzi main
 
 permissions:
-  id-token: write # Kluczowe dla działania Workload Identity Federation
-  contents: read
+  id-token: write # KLUCZOWE: Pozwala GitHubowi pobrać token tożsamości do rozmowy z WIF
+  contents: read  # Pozwala na odczyt kodu źródłowego z repozytorium
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     
-    # Globalne wymuszenie Node.js 24 ucisza ostrzeżenia o deprecjacji Node 20
+    # Rozwiązanie problemu Node.js 20: Wymuszamy nowsze środowisko wykonawcze
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4 # Pobiera Twój kod z repozytorium
 
       - name: Authenticate to GCP (WIF)
         id: auth
         uses: google-github-actions/auth@v2
         with:
-          # Pełna ścieżka do Twojego providera (zwróć uwagę na końcówkę -l26)
+          # --- DANE PROJEKTU (Czytelniku: wstaw tutaj swoje dane wygenerowane w Kroku 2) ---
           workload_identity_provider: 'projects/222547582598/locations/global/workloadIdentityPools/gh-pool-l26/providers/gh-provider'
           service_account: 'terraform-sa@laboratorium-terraform.iam.gserviceaccount.com'
+          # -------------------------------------------------------------------------------
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: "1.7.0"
+          terraform_version: "1.14.8" # wpisz numer wersji zgodnej z Twoim środowiskiem lokalnym
 
       - name: Terraform Init
         run: terraform init
 
       - name: Terraform Apply
-        # Flaga -auto-approve jest niezbędna, ponieważ rurociąg nie może wejść w interakcję z człowiekiem
+        # Flaga -auto-approve jest niezbędna w automatyzacji CI/CD
         run: terraform apply -auto-approve
