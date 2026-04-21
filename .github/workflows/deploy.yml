@@ -22,10 +22,10 @@ jobs:
         with:
           # NAPRAWA BŁĘDU AUDIENCE: Musimy podać pełny identyfikator URI
           token_format: 'access_token'
-          workload_identity_provider: 'projects/NUMER_PROJEKTU/locations/global/workloadIdentityPools/gh-pool/providers/gh-provider'
-          service_account: 'terraform-sa@PROJEKT_ID.iam.gserviceaccount.com'
+          workload_identity_provider: 'projects/222547582598/locations/global/workloadIdentityPools/gh-pool/providers/gh-provider'
+          service_account: 'terraform-sa@222547582598.iam.gserviceaccount.com'
           # Dodajemy jawnie audience, aby uniknąć błędów walidacji w Google STS
-          audience: 'https://iam.googleapis.com/projects/NUMER_PROJEKTU/locations/global/workloadIdentityPools/gh-pool/providers/gh-provider'
+          audience: 'https://iam.googleapis.com/projects/222547582598/locations/global/workloadIdentityPools/gh-pool-l26/providers/gh-provider'
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
