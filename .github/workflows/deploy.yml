@@ -1,0 +1,36 @@
+name: "Terraform CD - Deploy to GCP"
+
+on:
+  push:
+    branches: [ main ] # Automatyczny 'Apply' tylko po zatwierdzeniu zmian w 'main'
+
+permissions:
+  id-token: write # Kluczowe dla WIF/OIDC
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true' # Standard 2026
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
+
+      - name: Authenticate to GCP (WIF)
+        uses: google-github-actions/auth@v2
+        with:
+          # Pełna ścieżka do providera z Kroku 2
+          workload_identity_provider: 'projects/NUMER_PROJEKTU/locations/global/workloadIdentityPools/gh-pool/providers/gh-provider'
+          service_account: 'terraform-sa@PROJEKT_ID.iam.gserviceaccount.com'
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Apply
+        # Flaga -auto-approve jest niezbędna – robot nie może wpisać 'yes'
+        run: terraform apply -auto-approve
